@@ -14,7 +14,7 @@ from mcrdp.models import (
     ProcessResult,
     ProcessorConfig,
 )
-from mcrdp.naming import make_column_name, sanitize_sample_name
+from mcrdp.naming import SHORT_NAME_ORDERS, make_column_name, sanitize_sample_name
 from mcrdp.profiles import (
     SAMPLE_NAME_FLAGS,
     SOFTWARE_PROFILES,
@@ -325,6 +325,7 @@ class RheoDataProcessor:
         log10_vars: set[str],
         linear_vars: set[str],
         mean_value: object,
+        used_names: set[str] | None,
     ) -> tuple[
         list[list[object]],
         dict[str, str],
@@ -337,6 +338,19 @@ class RheoDataProcessor:
         column_info_rows: list[dict[str, object]] = []
         selected_vars = log10_vars | linear_vars
 
+        def column_name(key: str) -> str:
+            base = self.make_column_name(key, number, sample_name, config.name_order)
+            if used_names is None:
+                return base
+
+            name = base
+            suffix = 2
+            while name in used_names:
+                name = f"{base}{self.catalog.naming.separator}{suffix}"
+                suffix += 1
+            used_names.add(name)
+            return name
+
         # Keep the output order by data block.
         # Example: T,w,G1,G2,T,w,G1,G2,... rather than T,T,...,w,w,...
         for varcol, key in variables:
@@ -347,12 +361,7 @@ class RheoDataProcessor:
 
             # Do not export intervals where the selected variable has no numeric datapoints.
             if key in linear_vars and raw.notna().any():
-                col_name = self.make_column_name(
-                    key,
-                    number,
-                    sample_name,
-                    config.name_order,
-                )
+                col_name = column_name(key)
 
                 data_name_dict[key] = col_name
                 block_columns.append([col_name] + raw.tolist())
@@ -369,12 +378,7 @@ class RheoDataProcessor:
                 raw_log = np.log10(raw.where(raw > 0))
                 if raw_log.notna().any():
                     log_key = f"log_{key}"
-                    col_name = self.make_column_name(
-                        log_key,
-                        number,
-                        sample_name,
-                        config.name_order,
-                    )
+                    col_name = column_name(log_key)
 
                     data_name_dict[log_key] = col_name
                     block_columns.append([col_name] + raw_log.tolist())
@@ -400,6 +404,7 @@ class RheoDataProcessor:
         profile: SoftwareProfile,
         config: ProcessorConfig,
         start_id: int = 0,
+        used_names: set[str] | None = None,
     ) -> tuple[
         pd.DataFrame,
         list[dict[str, str]],
@@ -407,6 +412,9 @@ class RheoDataProcessor:
         list[dict[str, object]],
         int,
     ]:
+        if used_names is None and config.name_order in SHORT_NAME_ORDERS:
+            used_names = set()
+
         data_ranges = self.find_data_range(
             df_raw,
             datapoints_col=profile.datapoints_col,
@@ -462,6 +470,7 @@ class RheoDataProcessor:
                 log10_vars=log10_vars,
                 linear_vars=linear_vars,
                 mean_value=mean_value,
+                used_names=used_names,
             )
 
             # Skip empty intervals entirely so they do not create blank columns or IGOR command entries.
@@ -525,6 +534,7 @@ class RheoDataProcessor:
         processed_files: list[Path] = []
         file_reports: list[FileReport] = []
         current_id = self.catalog.naming.number_start
+        used_names = set() if config.name_order in SHORT_NAME_ORDERS else None
 
         for path in file_list:
             try:
@@ -556,6 +566,7 @@ class RheoDataProcessor:
                 profile=detected.profile,
                 config=config,
                 start_id=current_id,
+                used_names=used_names,
             )
             if not processed_df.empty:
                 converted_col_list.append(processed_df)

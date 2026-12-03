@@ -3,6 +3,8 @@ from __future__ import annotations
 import re
 
 
+SHORT_NAME_ORDERS = ("name-var", "name-num", "var-name", "num-name")
+
 NAME_ORDERS = (
     "var-num-name",
     "var-name-num",
@@ -10,6 +12,7 @@ NAME_ORDERS = (
     "num-name-var",
     "name-var-num",
     "name-num-var",
+    *SHORT_NAME_ORDERS,
 )
 
 

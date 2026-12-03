@@ -26,6 +26,21 @@ Excelのvariablesシートは、1行目がmean、2行目がvariable key、3行�
 
 IGOR用コマンドは、対象の変数を指定して「Generate」で生成し、「Copy」でコピーします。
 
+## 列名の設定
+
+「Settings > Settings…」で列名の順序・区切り文字・連番を設定できます。nameは試料名、varは変数名、numは測定の連番です。
+
+通常の3要素の形式に加えて、次の短い形式を使用できます。
+
+| 設定 | 列名の例 |
+|---|---|
+| name-var | sample_G1 |
+| name-num | sample_000 |
+| var-name | G1_sample |
+| num-name | 000_sample |
+
+短い形式で同じ列名が生じる場合は、末尾に区切り文字と2、3、…を付けて区別します。例：sample_G1、sample_G1_2。Excel出力とIGOR用コマンドには、この一意な列名を使用します。
+
 ## ソースコードから起動する場合
 
 Python 3.12以上を使用してください。リポジトリをダウンロードし、そのフォルダ内で以下を実行します。
@@ -36,6 +51,16 @@ source .venv/bin/activate
 python -m pip install -e .
 python -m mcrdp
 ```
+
+## 検証・macOSアプリのビルド
+
+```bash
+python -m pip install pytest pyinstaller
+python -m pytest -q
+./build_macos_v6.1.sh
+```
+
+ビルド設定ではPythonのビルド情報と共有ライブラリに含まれる開発者のホームディレクトリを汎用表記へ置換し、アドホック署名を行います。配布前には、生成物全体に個人情報や測定データが含まれていないことを確認してください。
 
 ## 開発・配布および免責事項
 

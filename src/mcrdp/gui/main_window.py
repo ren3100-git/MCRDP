@@ -39,7 +39,7 @@ from mcrdp.variables import resolve_variable_config
 class MainWindow(QMainWindow):
     APP_ORG = "Katashima-Chung_Lab_RenSato"
     APP_NAME = "MCRDP"
-    WINDOW_TITLE = "MCRDP_v6"
+    WINDOW_TITLE = "MCRDP_v6.1"
     DEFAULT_OUTPUT_NAME = "sorted.xlsx"
 
     def __init__(self):

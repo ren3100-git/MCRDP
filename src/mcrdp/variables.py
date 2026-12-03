@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import sys
 
+from mcrdp.naming import NAME_ORDERS
 from mcrdp.profiles import normalize_header
 
 
@@ -251,11 +252,7 @@ class VariableCatalog:
         if not isinstance(naming_raw, dict):
             raise ValueError("'naming' must be an object.")
         order = str(naming_raw.get("order", "var-num-name"))
-        valid_orders = {
-            "var-num-name", "var-name-num", "num-var-name",
-            "num-name-var", "name-var-num", "name-num-var",
-        }
-        if order not in valid_orders:
+        if order not in NAME_ORDERS:
             raise ValueError(f"Unsupported column-name order: {order}")
         separator = str(naming_raw.get("separator", "_"))
         if not separator:

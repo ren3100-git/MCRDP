@@ -1,3 +1,3 @@
 """MCRDP rheometer data processing application."""
 
-__version__ = "5.0.0"
+__version__ = "6.1.1"

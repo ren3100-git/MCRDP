@@ -2,6 +2,7 @@ from pathlib import Path
 import json
 
 import pandas as pd
+import pytest
 
 from mcrdp.models import NAME_MAP_COLUMNS, NAME_TABLE_COLUMNS, ProcessorConfig
 from mcrdp.processor import RheoDataProcessor
@@ -98,6 +99,46 @@ def test_multiple_processed_frames_have_unique_column_index(tmp_path, monkeypatc
     exported = processor.variables_with_export_headers(result)
     assert exported.columns.is_unique
     assert exported.iloc[0].tolist() == [25.0] * exported.shape[1]
+
+
+@pytest.mark.parametrize(
+    ("order", "expected"),
+    [
+        ("name-var", ["sample_w", "sample_G1", "sample_w_2", "sample_G1_2"]),
+        ("name-num", ["sample_000", "sample_000_2", "sample_001", "sample_001_2"]),
+        ("var-name", ["w_sample", "G1_sample", "w_sample_2", "G1_sample_2"]),
+        ("num-name", ["000_sample", "000_sample_2", "001_sample", "001_sample_2"]),
+    ],
+)
+def test_short_column_names_remain_unique_across_exports(tmp_path, order, expected):
+    input_dir = tmp_path / "input"
+    input_dir.mkdir()
+    for filename in ("a.csv", "b.csv"):
+        _rheoplus_frame("sample").to_csv(
+            input_dir / filename, index=False, header=False
+        )
+
+    raw = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+    raw["naming"]["order"] = order
+    path = tmp_path / "variables.json"
+    path.write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
+    processor = RheoDataProcessor(path)
+    result = processor.load_and_process_directory(
+        input_dir,
+        config=ProcessorConfig(
+            name_order=processor.catalog.naming.order,
+            linear_vars=["角周波数", "貯蔵弾性率"],
+        ),
+    )
+
+    exported = processor.variables_with_export_headers(result)
+    assert exported.iloc[1].tolist() == ["w", "G1", "w", "G1"]
+    assert exported.iloc[2].tolist() == expected
+    assert exported.iloc[3].tolist() == [1.0, 10.0, 1.0, 10.0]
+    assert processor.make_output_data_name_set(result) == [
+        {"w": expected[0], "G1": expected[1]},
+        {"w": expected[2], "G1": expected[3]},
+    ]
 
 
 def test_mean_header_table_definition_is_display_only():
